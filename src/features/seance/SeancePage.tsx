@@ -2,15 +2,16 @@ import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { db, majSettings } from '../../db/schema';
 import { draftDepuisRoutine, draftVide, dupliquerRoutine } from '../../domain/blocs';
-import { pluriel } from '../../domain/format';
+import { fmtChrono, pluriel } from '../../domain/format';
 import { adapterAuLieu, type Lieu } from '../../domain/lieu';
-import { compteSemaine, seanceDuJour } from '../../domain/stats';
+import { preparerCibles, indexSeances } from '../../domain/progres';
+import { compteSemaine, seanceDuJour, seriesSeance } from '../../domain/stats';
 import type { Draft, Routine } from '../../domain/types';
 import { useCatalogue, useRoutines, useSettings, useWorkouts } from '../../state/data';
-import { draftStore } from '../../state/draft';
+import { draftStore, useDraft } from '../../state/draft';
 import { Icon } from '../../ui/Icon';
 import { ActionSheet, ConfirmSheet, Sheet } from '../../ui/Sheet';
-import { panneauOuvert } from '../../ui/hooks';
+import { panneauOuvert, useNow } from '../../ui/hooks';
 import { toast } from '../../ui/toast';
 import { AdaptiveSheet } from './AdaptiveSheet';
 
@@ -42,9 +43,11 @@ export function SeancePage() {
   const [menu, setMenu] = useState<Routine | null>(null);
   const [aSupprimer, setASupprimer] = useState<Routine | null>(null);
   const [enAttente, setEnAttente] = useState<Draft | null>(null);
+  const enCours = useDraft();
+  const now = useNow(enCours !== null, 1000);
 
   function lancer(d: Draft) {
-    draftStore.set(d);
+    draftStore.set(preparer(d));
     naviguer('/en-cours', { replace: panneauOuvert() });
   }
 
@@ -56,6 +59,8 @@ export function SeancePage() {
 
   if (!routines || !workouts || !catalogue) return <div className="page" />;
 
+  /** objectif de charge en gris dans les cases (domain/progres.ts) */
+  const preparer = (d: Draft): Draft => ({ ...d, exercises: preparerCibles(d.exercises, indexSeances(workouts), catalogue.kindDe) });
   const resume = (r: Routine) => r.exercises.map((b) => catalogue.nomDe(b.exerciseId)).join(', ');
   /** la routine telle qu'elle se fait au lieu choisi (à la maison : exercices remplacés) */
   const auLieu = (r: Routine) => adapterAuLieu(r, lieu, catalogue.liste, catalogue.kindDe);
@@ -79,7 +84,18 @@ export function SeancePage() {
             </button>
           ))}
         </div>
-        {jour.faite ? (
+        {enCours ? (
+          <>
+            <p className="du-jour__label">
+              <span className="encours__point" aria-hidden="true" /> En cours · {fmtChrono((now - enCours.debut) / 1000)} ·{' '}
+              {pluriel(seriesSeance(enCours), 'série')}
+            </p>
+            <h2 className="du-jour__titre">{enCours.titre || 'Séance en cours'}</h2>
+            <button type="button" className="btn btn--primary btn--bloc" onClick={() => naviguer('/en-cours')}>
+              Reprendre
+            </button>
+          </>
+        ) : jour.faite ? (
           <>
             <p className="du-jour__label du-jour__label--fait">
               <Icon name="coche" size={16} /> Séance du jour faite : {jour.faite.titre}
@@ -109,24 +125,22 @@ export function SeancePage() {
             <p className="du-jour__suite">Aucune routine « {PARTIE[jour.partie]} » avec des exercices. Indique la partie dans une de tes routines.</p>
           </>
         )}
+        <div className="equilibre" aria-label={`Cette semaine, repère : chaque partie au moins ${OBJECTIF_HEBDO} fois`}>
+          <Jauge label="Haut" n={compteSemaine(workouts, 'haut')} />
+          <Jauge label="Bas" n={compteSemaine(workouts, 'bas')} />
+        </div>
       </section>
 
-      <div className="pile">
-        <button type="button" className="btn btn--ghost btn--bloc" onClick={() => demarrer(draftVide(Date.now()))}>
-          <Icon name="plus" size={20} />
-          Démarrer une séance vide
-        </button>
-        <button type="button" className="btn btn--ghost btn--bloc" onClick={() => setAdaptee(true)}>
+      <div className="duo">
+        <button type="button" className="btn btn--ghost" onClick={() => setAdaptee(true)}>
           <Icon name="horloge" size={20} />
-          Séance adaptée à mon temps
+          Selon mon temps
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={() => demarrer(draftVide(Date.now()))}>
+          <Icon name="plus" size={20} />
+          Séance vide
         </button>
       </div>
-
-      <section className="equilibre" aria-label="Équilibre de la semaine">
-        <Jauge label="Haut du corps" n={compteSemaine(workouts, 'haut')} />
-        <Jauge label="Bas du corps" n={compteSemaine(workouts, 'bas')} />
-        <p className="discret">Cette semaine. Repère : chaque partie au moins {OBJECTIF_HEBDO} fois.</p>
-      </section>
 
       <div className="section-tete">
         <h2>Routines</h2>
@@ -147,15 +161,21 @@ export function SeancePage() {
         <ul className="routines">
           {routines.map((r) => (
             <li key={r.id} className="routine">
-              <div className="routine__tete">
+              <div className="routine__texte">
                 <h3>{r.titre}</h3>
-                <button type="button" className="iconbtn" onClick={() => setMenu(r)} aria-label={`Options de la routine ${r.titre}`}>
-                  <Icon name="plusOptions" />
-                </button>
+                <p className="routine__exos">{r.exercises.length ? resume(auLieu(r).routine) : 'Aucun exercice pour le moment.'}</p>
               </div>
-              <p className="routine__exos">{r.exercises.length ? resume(auLieu(r).routine) : 'Aucun exercice pour le moment.'}</p>
-              <button type="button" className="btn btn--soft btn--bloc" disabled={r.exercises.length === 0} onClick={() => demarrer(draftDepuisRoutine(auLieu(r).routine, Date.now()))}>
-                Démarrer la routine
+              <button type="button" className="iconbtn" onClick={() => setMenu(r)} aria-label={`Options de la routine ${r.titre}`}>
+                <Icon name="plusOptions" />
+              </button>
+              <button
+                type="button"
+                className="routine__go"
+                disabled={r.exercises.length === 0}
+                onClick={() => demarrer(draftDepuisRoutine(auLieu(r).routine, Date.now()))}
+                aria-label={`Démarrer la routine ${r.titre}`}
+              >
+                <Icon name="lecture" size={22} />
               </button>
             </li>
           ))}
@@ -221,7 +241,7 @@ export function SeancePage() {
               const d = enAttente;
               setEnAttente(null);
               if (d) {
-                draftStore.set(d);
+                draftStore.set(preparer(d));
                 naviguer('/en-cours', { replace: true });
               }
             }}

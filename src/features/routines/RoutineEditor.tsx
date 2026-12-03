@@ -59,7 +59,7 @@ export function RoutineEditor() {
       <div className="page page--plein">
         <div className="vide">
           <p>Cette routine n'existe plus.</p>
-          <button type="button" className="btn btn--soft" onClick={() => naviguer('/seance', { replace: true })}>
+          <button type="button" className="btn btn--soft" onClick={() => naviguer('/', { replace: true })}>
             Revenir aux routines
           </button>
         </div>

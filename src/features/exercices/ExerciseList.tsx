@@ -28,7 +28,8 @@ export function ExerciseList({ exercises, selection, onPick, onCreer }: Props) {
         const cible = normaliser(`${e.nom} ${e.groupe} ${e.materiel}`);
         return mots.every((m) => cible.includes(m));
       })
-      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+      // tes exercices personnels d'abord, puis la bibliothèque par ordre alphabétique
+      .sort((a, b) => Number(!!b.custom) - Number(!!a.custom) || a.nom.localeCompare(b.nom, 'fr'));
   }, [exercises, recherche, groupe, materiel]);
 
   return (

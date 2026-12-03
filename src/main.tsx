@@ -11,12 +11,9 @@ import './styles/app.css';
 registerSW({ immediate: true });
 
 // Chemin de base : `/` en local, `/sirfit/` sur GitHub Pages. Les routes de
-// l'app restent écrites depuis la racine (`/seance`), wouter ajoute la base.
+// l'app restent écrites depuis la racine (`/progres`), wouter ajoute la base.
+// La racine est l'onglet Séance : l'app s'ouvre sur la séance du jour.
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
-
-// L'app s'ouvre sur la séance du jour (demande de Lamine du 14/11 : zéro geste
-// inutile). Seulement au lancement : l'onglet Profil reste joignable ensuite.
-if (location.pathname === `${BASE}/` || location.pathname === BASE) history.replaceState(null, '', `${BASE}/seance`);
 
 void draftStore.charger();
 void completerBibliotheque()

@@ -66,7 +66,7 @@ export function remplacerExercice(blocs: Bloc[], blocUid: string, exerciseId: st
   }));
 }
 
-export function majBloc(blocs: Bloc[], blocUid: string, patch: Partial<Pick<Bloc, 'note' | 'reposS'>>): Bloc[] {
+export function majBloc(blocs: Bloc[], blocUid: string, patch: Partial<Pick<Bloc, 'note' | 'reposS' | 'repsMin' | 'repsMax'>>): Bloc[] {
   return remplacer(blocs, blocUid, (b) => ({ ...b, ...patch }));
 }
 

@@ -65,6 +65,9 @@ export interface Bloc {
   reposS: number;
   supersetId: string | null;
   sets: SetEntry[];
+  /** plage de reps visée : sert à conseiller la prochaine charge (domain/progres.ts) */
+  repsMin?: number;
+  repsMax?: number;
 }
 
 export interface Routine {

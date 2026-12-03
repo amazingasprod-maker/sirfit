@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Redirect, useLocation } from 'wouter';
 import { ajouterFinition } from '../../domain/blocs';
-import { fmtChrono, fmtKg } from '../../domain/format';
+import { fmtChrono, fmtKg, pluriel } from '../../domain/format';
+import { indexSeances } from '../../domain/progres';
 import { seriesSeance, volumeSeance } from '../../domain/stats';
 import type { Bloc } from '../../domain/types';
 import { useCatalogue, usePrecedents, useSettings, useWorkouts } from '../../state/data';
 import { draftStore, useDraft, useDraftCharge } from '../../state/draft';
 import { Icon } from '../../ui/Icon';
-import { ConfirmSheet } from '../../ui/Sheet';
+import { ActionSheet, ConfirmSheet } from '../../ui/Sheet';
 import { useNow, useWakeLock } from '../../ui/hooks';
 import { preparerAudio, vibrer } from '../../ui/signal';
 import { toast } from '../../ui/toast';
@@ -21,14 +22,16 @@ export function LiveWorkout() {
   const workouts = useWorkouts();
   const settings = useSettings();
   const precedents = usePrecedents(workouts);
+  const seances = useMemo(() => (workouts ? indexSeances(workouts) : undefined), [workouts]);
   const [, naviguer] = useLocation();
   const [abandon, setAbandon] = useState(false);
-  const [echaufOuvert, setEchaufOuvert] = useState(true);
+  const [echaufOuvert, setEchaufOuvert] = useState(false);
+  const [menu, setMenu] = useState(false);
   const now = useNow(draft !== null, 1000);
   useWakeLock(draft !== null && settings.ecranAllume);
 
   if (!charge || !catalogue) return null;
-  if (!draft) return <Redirect to="/seance" replace />;
+  if (!draft) return <Redirect to="/" replace />;
 
   const echauf = draft.echauffement;
   const echaufFaits = echauf?.filter((x) => x.fait).length ?? 0;
@@ -46,43 +49,35 @@ export function LiveWorkout() {
 
   return (
     <div className={`page page--plein${draft.repos ? ' page--repos' : ''}`}>
-      <header className="barre">
-        <button type="button" className="iconbtn" onClick={() => naviguer('/seance', { replace: true })} aria-label="Réduire la séance">
+      <header className="barre barre--direct">
+        <button type="button" className="iconbtn" onClick={() => naviguer('/', { replace: true })} aria-label="Réduire la séance">
           <Icon name="bas" />
         </button>
-        <span className="barre__titre">Séance en cours</span>
+        <span className="barre__titre barre__titre--direct">
+          <span className="barre__nom">{draft.titre || 'Séance'}</span>
+          <span className="barre__chrono">{fmtChrono((now - draft.debut) / 1000)}</span>
+        </span>
+        <button type="button" className="iconbtn" onClick={() => setMenu(true)} aria-label="Options de la séance">
+          <Icon name="plusOptions" />
+        </button>
         <button type="button" className="btn btn--primary btn--sm" onClick={() => naviguer('/en-cours/fin')}>
           Terminer
         </button>
       </header>
 
-      <dl className="compteurs">
-        <div>
-          <dt>Durée</dt>
-          <dd className="compteurs__vif">{fmtChrono((now - draft.debut) / 1000)}</dd>
-        </div>
-        <div>
-          <dt>Volume</dt>
-          <dd>{fmtKg(volumeSeance(draft, catalogue.kindDe))}</dd>
-        </div>
-        <div>
-          <dt>Séries</dt>
-          <dd>{seriesSeance(draft)}</dd>
-        </div>
-      </dl>
-
-      <input
-        className="titre-seance"
-        type="text"
-        value={draft.titre}
-        maxLength={60}
-        aria-label="Titre de la séance"
-        placeholder="Titre de la séance"
-        onChange={(e) => {
-          const titre = e.currentTarget.value;
-          draftStore.update((d) => ({ ...d, titre }));
-        }}
-      />
+      <div className="direct-infos">
+        <span>
+          {fmtKg(volumeSeance(draft, catalogue.kindDe))} · {pluriel(seriesSeance(draft), 'série')}
+        </span>
+        {echauf && (
+          <button type="button" className="direct-infos__echauf" aria-expanded={echaufOuvert} onClick={() => setEchaufOuvert((o) => !o)}>
+            Échauffement {echaufFaits}/{echauf.length}
+            <span className={`echauf__fleche${echaufOuvert ? ' echauf__fleche--ouvert' : ''}`}>
+              <Icon name="bas" size={18} />
+            </span>
+          </button>
+        )}
+      </div>
 
       {draft.mode === 'express' && (
         <p className="note-mode">
@@ -90,18 +85,8 @@ export function LiveWorkout() {
         </p>
       )}
 
-      {echauf && (
+      {echauf && echaufOuvert && (
         <section className="echauf">
-          <button type="button" className="echauf__tete" aria-expanded={echaufOuvert} onClick={() => setEchaufOuvert((o) => !o)}>
-            <span>Échauffement</span>
-            <span className="echauf__compte">
-              {echaufFaits}/{echauf.length}
-            </span>
-            <span className={`echauf__fleche${echaufOuvert ? ' echauf__fleche--ouvert' : ''}`}>
-              <Icon name="bas" size={20} />
-            </span>
-          </button>
-          {echaufOuvert && (
             <ul className="echauf__liste">
               {echauf.map((x, i) => (
                 <li key={x.txt}>
@@ -124,7 +109,6 @@ export function LiveWorkout() {
                 </li>
               ))}
             </ul>
-          )}
         </section>
       )}
 
@@ -134,6 +118,7 @@ export function LiveWorkout() {
         onChange={(exercises) => draftStore.update((d) => ({ ...d, exercises }))}
         catalogue={catalogue}
         precedents={precedents}
+        seances={seances}
         reposDefautS={settings.reposDefautS}
         onValidee={surValidee}
       />
@@ -154,9 +139,12 @@ export function LiveWorkout() {
         </section>
       )}
 
-      <button type="button" className="btn btn--danger-discret btn--bloc" onClick={() => setAbandon(true)}>
-        Abandonner la séance
-      </button>
+      <ActionSheet
+        open={menu}
+        onClose={() => setMenu(false)}
+        titre={draft.titre}
+        actions={[{ label: 'Abandonner la séance', icon: 'corbeille', danger: true, onSelect: () => setAbandon(true) }]}
+      />
 
       {draft.repos && <RestBar repos={draft.repos} nom={blocRepos ? catalogue.nomDe(blocRepos.exerciseId) : 'Repos'} />}
 
@@ -170,7 +158,7 @@ export function LiveWorkout() {
         onConfirm={() => {
           draftStore.set(null);
           toast('Séance abandonnée');
-          naviguer('/seance', { replace: true });
+          naviguer('/', { replace: true });
         }}
       />
     </div>

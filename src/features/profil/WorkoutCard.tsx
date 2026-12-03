@@ -1,11 +1,8 @@
 import { Link } from 'wouter';
-import { fmtDate, fmtDuree, fmtHeure, fmtKg, pluriel } from '../../domain/format';
-import { compte, dureeMin, seriesSeance, volumeSeance } from '../../domain/stats';
+import { fmtDate, fmtDuree, fmtKg, pluriel } from '../../domain/format';
+import { dureeMin, seriesSeance, volumeSeance } from '../../domain/stats';
 import type { Workout } from '../../domain/types';
 import type { Catalogue } from '../../state/data';
-import { ExerciseVisual } from '../exercices/ExerciseVisual';
-
-const VISIBLES = 4;
 
 export function Compteurs({ w, catalogue }: { w: Workout; catalogue: Catalogue }) {
   return (
@@ -26,29 +23,18 @@ export function Compteurs({ w, catalogue }: { w: Workout; catalogue: Catalogue }
   );
 }
 
-export function WorkoutCard({ w, catalogue }: { w: Workout; catalogue: Catalogue }) {
-  const reste = w.exercises.length - VISIBLES;
+/** Une séance en deux lignes : le détail (exercices, séries) est dans sa page. */
+export function WorkoutCard({ w, catalogue, records = 0 }: { w: Workout; catalogue: Catalogue; records?: number }) {
   return (
     <Link href={`/seances/${w.id}`} className="seance">
       <div className="seance__tete">
         <h3>{w.titre}</h3>
-        <span>
-          {fmtDate(w.debut)} · {fmtHeure(w.debut)}
-        </span>
+        <span>{fmtDate(w.debut)}</span>
       </div>
-      <Compteurs w={w} catalogue={catalogue} />
-      <ul className="seance__exos">
-        {w.exercises.slice(0, VISIBLES).map((b) => (
-          <li key={b.uid}>
-            <span className="vignette vignette--xs">
-              <ExerciseVisual exerciseId={b.exerciseId} visKey={catalogue.parId.get(b.exerciseId)?.visKey} />
-            </span>
-            <span className="seance__n">{b.sets.filter(compte).length || b.sets.length} ×</span>
-            <span className="seance__nom">{catalogue.nomDe(b.exerciseId)}</span>
-          </li>
-        ))}
-      </ul>
-      {reste > 0 && <p className="seance__reste">et {pluriel(reste, 'autre exercice', 'autres exercices')}</p>}
+      <p className="seance__ligne">
+        {fmtDuree(dureeMin(w))} · {fmtKg(volumeSeance(w, catalogue.kindDe))} · {pluriel(seriesSeance(w), 'série')}
+        {records > 0 && <span className="seance__record"> · {pluriel(records, 'record')}</span>}
+      </p>
     </Link>
   );
 }

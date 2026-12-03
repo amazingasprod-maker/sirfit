@@ -167,6 +167,50 @@ select {
   white-space: nowrap;
 }
 
+.barre--direct {
+  grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+}
+
+.barre__titre--direct {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.barre__nom {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barre__chrono {
+  flex: none;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ligne fine sous la barre : volume, séries, échauffement replié */
+.direct-infos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: 6px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.direct-infos__echauf {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 4px;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 .barre__vide {
   width: 44px;
 }
@@ -858,7 +902,8 @@ select {
 /* messages brefs */
 .toast-zone {
   position: fixed;
-  top: calc(var(--safe-top) + 10px);
+  /* sous la barre du haut : le message ne cache ni le chrono ni Terminer */
+  top: calc(var(--safe-top) + var(--topbar-h) + 8px);
   left: 0;
   right: 0;
   z-index: 200;
@@ -1193,19 +1238,47 @@ select {
   fill: var(--vis-cible);
 }
 
+.fiche__haut {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.fiche__haut--grand {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .fiche__visuel {
+  display: block;
+  width: 100%;
   max-width: 340px;
   margin: 0 auto;
-  padding: 6px;
+  padding: 4px;
   background: var(--vis-fond);
+  border: 0;
   border-radius: var(--r-lg);
 }
 
 .fiche__meta {
-  margin: 12px 0 0;
+  margin: 0;
   color: var(--ink-2);
   font-size: var(--t-sm);
+}
+
+.fiche__haut--grand .fiche__meta {
   text-align: center;
+}
+
+.fiche__technique summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fiche__technique .conseils {
+  margin-top: 4px;
 }
 
 .conseils {
@@ -1475,6 +1548,12 @@ select {
   background: transparent;
 }
 
+.serie--faite .serie__n--record,
+.serie__n--record {
+  background: var(--record);
+  color: var(--record-ink);
+}
+
 .serie--faite .serie__prec {
   color: var(--ink-2);
 }
@@ -1630,7 +1709,7 @@ select {
 .echauf__liste {
   display: grid;
   margin: 0;
-  padding: 0 12px 8px;
+  padding: 8px 12px;
   list-style: none;
 }
 
@@ -1775,11 +1854,23 @@ select {
 
 .equilibre {
   display: grid;
-  gap: 8px;
-  margin-top: 18px;
-  padding: 14px;
-  background: var(--surface);
-  border-radius: var(--r-lg);
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: var(--t-sm);
+}
+
+.duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.duo .btn {
+  min-width: 0;
+  padding-inline: 8px;
 }
 
 .jauge {
@@ -1827,26 +1918,40 @@ select {
 }
 
 .routine {
-  padding: 8px 14px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 10px 10px 14px;
   background: var(--surface);
   border-radius: var(--r-lg);
 }
 
-.routine__tete {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.routine__tete h3 {
-  font-size: var(--t-md);
+.routine h3 {
+  font-size: var(--t-base);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
-.routine__tete .iconbtn {
-  margin-right: -10px;
+.routine .routine__exos {
+  margin: 2px 0 0;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.routine__go {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.routine__go:disabled {
+  opacity: 0.4;
 }
 
 .routine__exos {
@@ -2035,40 +2140,6 @@ select {
   font-size: var(--t-sm);
 }
 
-.seance__exos {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.seance__exos li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.seance__n {
-  flex: none;
-  min-width: 2.1em;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.seance__nom {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.seance__reste {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: var(--t-sm);
-}
-
 .note-lue {
   margin: 0 0 4px;
   padding: 12px 14px;
@@ -2084,4 +2155,209 @@ select {
   padding: 0;
   background: none;
   font-size: var(--t-sm);
+}
+
+/* ---------- progrès : objectif, plage de reps, fiche exercice ---------- */
+
+.bloc__infos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.bloc__cible {
+  color: var(--accent-text);
+}
+
+.bloc__record {
+  color: var(--muted);
+}
+
+.bloc__raison {
+  margin: 0 0 4px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+.bloc__plage {
+  display: grid;
+  grid-template-columns: auto 56px auto 56px;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
+.bloc__plage small {
+  grid-column: 1 / -1;
+}
+
+.progres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.progres dt {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.progres dd {
+  margin: 2px 0 0;
+  font-size: var(--t-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.courbe {
+  margin: 8px 0 0;
+}
+
+.courbe svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.courbe__ligne {
+  fill: none;
+  stroke: var(--bar);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.courbe__point {
+  fill: var(--bar);
+}
+
+.courbe__txt,
+.courbe__date {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.courbe__txt--fort {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+/* ---------- fin de séance : bilan ---------- */
+
+.bilan__tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.bilan__tete h2 {
+  min-width: 0;
+  font-size: var(--t-lg);
+  overflow-wrap: anywhere;
+}
+
+.ecart {
+  display: block;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.ecart--plus {
+  color: var(--done);
+}
+
+.bilan {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+}
+
+.bilan__titre {
+  margin-bottom: 6px;
+  font-size: var(--t-base);
+  font-weight: 700;
+}
+
+.bilan__titre--record {
+  color: var(--record);
+}
+
+.bilan ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bilan li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.bilan li strong {
+  flex: none;
+}
+
+/* ---------- Progrès : séances en deux lignes, records récents ---------- */
+
+.seance__tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.seance__tete span {
+  flex: none;
+}
+
+.seance__ligne {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.seance__record {
+  color: var(--record);
+  font-weight: 600;
+}
+
+.bilan--liste {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.bilan--liste li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  font-size: var(--t-sm);
+}
+
+.bilan--liste li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bilan--liste .discret {
+  grid-column: 1 / -1;
+  font-size: var(--t-xs);
 }

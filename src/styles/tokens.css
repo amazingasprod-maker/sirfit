@@ -35,6 +35,8 @@
   --done-bg: rgba(52, 184, 92, 0.17);
 
   --warm: #f2a43a;
+  --record: #ffd24a;
+  --record-ink: #2a1f00;
   --drop: #b59bff;
   --fail: #ff7272;
   --danger: #ff7272;
@@ -88,6 +90,8 @@
   --done-bg: #d8f3d0;
 
   --warm: #9a5a00;
+  --record: #8a6400;
+  --record-ink: #ffffff;
   --drop: #6a45d1;
   --fail: #c92f2f;
   --danger: #c92f2f;

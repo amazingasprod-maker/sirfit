@@ -21,7 +21,7 @@ export default defineConfig({
         short_name: 'Sir Fit',
         description: "Carnet d'entraînement personnel : routines, séances, progression.",
         lang: 'fr',
-        start_url: `${base}seance`,
+        start_url: base,
         scope: base,
         display: 'standalone',
         orientation: 'portrait',

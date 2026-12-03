@@ -43,9 +43,9 @@ const TRACES: Record<string, ReactNode> = {
   ),
   reglages: (
     <>
-      <path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20" />
-      <circle cx="15" cy="7" r="2.5" />
-      <circle cx="9" cy="17" r="2.5" />
+      <circle cx="12" cy="12" r="7" />
+      <circle cx="12" cy="12" r="2.8" />
+      <path d="M19.0 12.0L21.6 12.0M16.9 16.9L18.8 18.8M12.0 19.0L12.0 21.6M7.1 16.9L5.2 18.8M5.0 12.0L2.4 12.0M7.1 7.1L5.2 5.2M12.0 5.0L12.0 2.4M16.9 7.1L18.8 5.2" />
     </>
   ),
   corbeille: <path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10 11v5M14 11v5" />,

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { db } from '../../db/schema';
 import { partieDuGroupe } from '../../db/seed';
 import { numeros, uid } from '../../domain/blocs';
-import { etiquetteSerie, fmtDate, fmtSerie } from '../../domain/format';
+import { etiquetteSerie, fmtDate, fmtJourMois, fmtKg, fmtNombre, fmtSerie } from '../../domain/format';
+import { historiqueExercice, indexSeances, meilleureSerie, seriesComptees, unRMEstime, type PointExo } from '../../domain/progres';
 import { GROUPES, MATERIELS, type Exercise, type ExerciseKind, type Groupe, type Materiel } from '../../domain/types';
 import { useCatalogue, useRoutines, useWorkouts } from '../../state/data';
 import { draftStore } from '../../state/draft';
@@ -120,6 +121,7 @@ export function ExerciseSheet({ exerciseId, onClose }: { exerciseId: string | nu
   const routines = useRoutines();
   const [edition, setEdition] = useState(false);
   const [suppression, setSuppression] = useState(false);
+  const [visuelGrand, setVisuelGrand] = useState(false);
 
   // la fiche garde son contenu pendant qu'elle se ferme
   const [dernierId, setDernierId] = useState(exerciseId);
@@ -135,6 +137,16 @@ export function ExerciseSheet({ exerciseId, onClose }: { exerciseId: string | nu
       if (sets.length) return { date: w.debut, sets };
     }
     return null;
+  }, [e, workouts]);
+
+  const progres = useMemo(() => {
+    if (!e || !workouts) return null;
+    const seances = indexSeances(workouts).get(e.id) ?? [];
+    const toutes = seriesComptees(seances);
+    const meilleure = meilleureSerie(toutes, e.kind);
+    if (!meilleure) return null;
+    const rm = e.kind === 'charge' ? Math.max(0, ...toutes.map((s) => unRMEstime(s.kg, s.reps) ?? 0)) : 0;
+    return { points: historiqueExercice(seances, e.kind), meilleure, rm };
   }, [e, workouts]);
 
   const utilisations = useMemo(() => {
@@ -158,19 +170,39 @@ export function ExerciseSheet({ exerciseId, onClose }: { exerciseId: string | nu
       <Sheet open={exerciseId !== null && !edition} onClose={onClose} titre={e?.nom ?? 'Exercice'}>
         {e && (
           <div className="fiche">
-            <div className="fiche__visuel">
-              <ExerciseVisual exerciseId={e.id} visKey={e.visKey} grand />
+            <div className={`fiche__haut${visuelGrand ? ' fiche__haut--grand' : ''}`}>
+              <button
+                type="button"
+                className="fiche__visuel"
+                aria-expanded={visuelGrand}
+                aria-label={visuelGrand ? "Réduire l'illustration" : "Agrandir l'illustration"}
+                onClick={() => setVisuelGrand((g) => !g)}
+              >
+                <ExerciseVisual exerciseId={e.id} visKey={e.visKey} grand />
+              </button>
+              <p className="fiche__meta">
+                {e.groupe} · {e.materiel}
+                {e.kind === 'duree' && <> · {typeEnClair(e.kind)}</>}
+              </p>
             </div>
-            <p className="fiche__meta">
-              {e.groupe} · {e.materiel} · {typeEnClair(e.kind)}
-            </p>
 
-            {conseils.length > 0 && (
-              <ol className="conseils">
-                {conseils.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
-              </ol>
+            {progres && (
+              <section className="fiche__bloc">
+                <h3>Progression</h3>
+                <dl className="progres">
+                  <div>
+                    <dt>Meilleure série</dt>
+                    <dd>{fmtSerie(progres.meilleure, e.kind)}</dd>
+                  </div>
+                  {progres.rm > 0 && (
+                    <div>
+                      <dt>1RM estimé</dt>
+                      <dd>{fmtKg(Math.round(progres.rm * 2) / 2)}</dd>
+                    </div>
+                  )}
+                </dl>
+                {progres.points.length >= 2 && <Courbe points={progres.points} unite={e.kind === 'charge' ? 'kg' : e.kind === 'duree' ? 's' : 'reps'} />}
+              </section>
             )}
 
             <section className="fiche__bloc">
@@ -191,6 +223,17 @@ export function ExerciseSheet({ exerciseId, onClose }: { exerciseId: string | nu
                 <p className="discret">Pas encore travaillé. Tes séries apparaîtront ici après ta première séance.</p>
               )}
             </section>
+
+            {conseils.length > 0 && (
+              <details className="fiche__technique">
+                <summary>Technique</summary>
+                <ol className="conseils">
+                  {conseils.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ol>
+              </details>
+            )}
 
             {e.custom && (
               <div className="pile">
@@ -227,5 +270,48 @@ export function ExerciseSheet({ exerciseId, onClose }: { exerciseId: string | nu
         </button>
       </Sheet>
     </>
+  );
+}
+
+// ---------- courbe des dernières séances ----------
+
+const CL = 320;
+const CH = 120;
+const MARGE = { g: 8, d: 8, h: 22, b: 22 };
+
+/** Meilleure série de chaque séance, des plus anciennes aux plus récentes. Les deux bouts sont étiquetés. */
+function Courbe({ points, unite }: { points: PointExo[]; unite: string }) {
+  const vals = points.map((p) => p.valeur);
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const ecart = max - min || 1;
+  const x = (i: number) => MARGE.g + ((CL - MARGE.g - MARGE.d) * i) / (points.length - 1);
+  const y = (v: number) => MARGE.h + (CH - MARGE.h - MARGE.b) * (1 - (v - min) / ecart);
+  const premier = points[0];
+  const dernier = points[points.length - 1];
+  const etiquette = (v: number) => `${fmtNombre(v)} ${unite}`;
+  return (
+    <figure className="courbe">
+      <svg viewBox={`0 0 ${CL} ${CH}`} role="img" aria-label={`De ${etiquette(premier.valeur)} le ${fmtJourMois(new Date(premier.debut))} à ${etiquette(dernier.valeur)} le ${fmtJourMois(new Date(dernier.debut))}`}>
+        <polyline className="courbe__ligne" points={points.map((p, i) => `${x(i)},${y(p.valeur)}`).join(' ')} />
+        {points.map((p, i) => (
+          <circle key={p.debut} className="courbe__point" cx={x(i)} cy={y(p.valeur)} r={i === points.length - 1 ? 4.5 : 3} />
+        ))}
+        {/* sous le point si la courbe monte, sinon la ligne traverserait l'étiquette */}
+        <text className="courbe__txt" x={x(0)} y={points[1].valeur > premier.valeur ? y(premier.valeur) + 16 : y(premier.valeur) - 8} textAnchor="start">
+          {etiquette(premier.valeur)}
+        </text>
+        <text className="courbe__txt courbe__txt--fort" x={x(points.length - 1)} y={y(dernier.valeur) - 8} textAnchor="end">
+          {etiquette(dernier.valeur)}
+        </text>
+        <text className="courbe__date" x={x(0)} y={CH - 4} textAnchor="start">
+          {fmtJourMois(new Date(premier.debut))}
+        </text>
+        <text className="courbe__date" x={x(points.length - 1)} y={CH - 4} textAnchor="end">
+          {fmtJourMois(new Date(dernier.debut))}
+        </text>
+      </svg>
+      <figcaption className="discret">{points.length} dernières séances, meilleure série de chacune</figcaption>
+    </figure>
   );
 }

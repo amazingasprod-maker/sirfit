@@ -45,7 +45,7 @@ export function AdaptiveSheet({ open, onClose, routines, workouts, catalogue, on
       open={open}
       onClose={onClose}
       plein
-      titre="Séance adaptée à mon temps"
+      titre="Selon mon temps"
       pied={
         <button
           type="button"

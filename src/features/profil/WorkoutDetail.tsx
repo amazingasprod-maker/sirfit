@@ -40,8 +40,8 @@ export function WorkoutDetail() {
       <div className="page page--plein">
         <div className="vide">
           <p>Cette séance n'existe plus.</p>
-          <button type="button" className="btn btn--soft" onClick={() => naviguer('/', { replace: true })}>
-            Revenir au profil
+          <button type="button" className="btn btn--soft" onClick={() => naviguer('/progres', { replace: true })}>
+            Revenir à Progrès
           </button>
         </div>
       </div>

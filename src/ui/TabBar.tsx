@@ -6,8 +6,8 @@ import { Icon } from './Icon';
 import { useNow } from './hooks';
 
 const ONGLETS = [
-  { href: '/', label: 'Profil', icon: 'profil' },
-  { href: '/seance', label: 'Séance', icon: 'haltere' },
+  { href: '/', label: 'Séance', icon: 'haltere' },
+  { href: '/progres', label: 'Progrès', icon: 'profil' },
   { href: '/exercices', label: 'Exercices', icon: 'liste' },
 ];
 
@@ -18,7 +18,9 @@ function SeanceEnCours() {
   const draft = useDraft();
   const now = useNow(draft !== null, 1000);
   const restant = useRestant(draft?.repos ?? null);
-  if (!draft) return null;
+  const [chemin] = useLocation();
+  // sur l'onglet Séance, la carte du haut fait déjà « Reprendre »
+  if (!draft || chemin === '/') return null;
   return (
     <Link href="/en-cours" className="encours">
       <span className="encours__point" aria-hidden="true" />

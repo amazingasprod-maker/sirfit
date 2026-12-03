@@ -32,10 +32,14 @@ export function App() {
   }, [chemin]);
 
   return (
-    <div className={`app${avecOnglets ? ' app--onglets' : ''}${avecOnglets && draft ? ' app--encours' : ''}`}>
+    <div className={`app${avecOnglets ? ' app--onglets' : ''}${avecOnglets && draft && chemin !== '/' ? ' app--encours' : ''}`}>
       <Switch>
-        <Route path="/" component={ProfilPage} />
-        <Route path="/seance" component={SeancePage} />
+        <Route path="/" component={SeancePage} />
+        <Route path="/progres" component={ProfilPage} />
+        {/* ancienne adresse de départ, encore gardée par les apps déjà installées */}
+        <Route path="/seance">
+          <Redirect to="/" replace />
+        </Route>
         <Route path="/exercices" component={ExercisesPage} />
         <Route path="/en-cours" component={LiveWorkout} />
         <Route path="/en-cours/fin" component={FinishScreen} />
