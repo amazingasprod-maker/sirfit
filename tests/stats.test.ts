@@ -8,6 +8,7 @@ import {
   semainesDAffilee,
   seanceDuJour,
   seriesSeance,
+  planSemaine,
   suggestionPartie,
   volumeSeance,
 } from '../src/domain/stats';
@@ -134,6 +135,40 @@ describe('suggestion haut / bas', () => {
   });
   it('une séance vide (sans partie) ne change pas la suggestion', () => {
     expect(suggestionPartie([p('2026-11-10T18:00:00', 'haut'), seance('2026-11-11T18:00:00', [])], ref)).toBe('bas');
+  });
+});
+
+describe('planning de la semaine', () => {
+  const p = (d: string, partie: Partie) => seance(d, [bloc('dc', [s(30, 10)])], 60, partie);
+  const jeudi = new Date('2026-11-12T20:00:00').getTime();
+
+  it("l'autre partie manque davantage et elle est reposée : elle passe avant l'alternance", () => {
+    const w = [p('2026-11-09T07:00:00', 'bas'), p('2026-11-09T19:00:00', 'bas'), p('2026-11-10T18:00:00', 'haut')];
+    const j = planSemaine(w, jeudi);
+    expect(j.partie).toBe('haut');
+    expect(j.manque).toEqual({ haut: 1, bas: 0 });
+    expect(j.raison).toMatch(/^Le haut manque le plus/);
+  });
+  it('jamais la même partie deux jours de suite, même si elle manque', () => {
+    const w = [p('2026-11-09T07:00:00', 'bas'), p('2026-11-09T19:00:00', 'bas'), p('2026-11-11T18:00:00', 'haut')];
+    expect(planSemaine(w, jeudi).partie).toBe('bas');
+  });
+  it("deux jours d'affilée et du temps devant soi : repos conseillé", () => {
+    const j = planSemaine([p('2026-11-10T18:00:00', 'haut'), p('2026-11-11T18:00:00', 'bas')], jeudi);
+    expect(j.repos).toBe(true);
+    expect(j.jours).toBe(4);
+  });
+  it("pas de repos quand la semaine n'a plus de marge", () => {
+    const samedi = new Date('2026-11-14T10:00:00').getTime();
+    const j = planSemaine([p('2026-11-12T18:00:00', 'haut'), p('2026-11-13T18:00:00', 'bas')], samedi);
+    expect(j.repos).toBe(false);
+    expect(j.raison).toContain('reste 1 haut et 1 bas en 2 jours');
+  });
+  it('en retard : le dit, objectif atteint : le dit aussi', () => {
+    const dimanche = new Date('2026-11-15T10:00:00').getTime();
+    expect(planSemaine([], dimanche).raison).toContain('reste 2 haut et 2 bas en 1 jour : fais au moins celle-ci');
+    const w = ['09', '10', '11', '12'].map((j, i) => p(`2026-11-${j}T18:00:00`, i % 2 ? 'bas' : 'haut'));
+    expect(planSemaine(w, dimanche).raison).toContain('objectif de la semaine atteint');
   });
 });
 

@@ -119,19 +119,68 @@ export function derniereSeance(workouts: Workout[], ref: number = Date.now()): W
     .reduce<Workout | null>((m, w) => (m === null || w.debut > m.debut ? w : m), null);
 }
 
-/**
- * Quelle partie faire maintenant : l'inverse de la dernière séance (haut hier,
- * bas aujourd'hui), haut si rien n'a encore été fait. Règle de Lamine du 14/11 :
- * l'app décide, il n'a pas à réfléchir.
- */
-export function suggestionPartie(workouts: Workout[], ref: number = Date.now()): Partie {
-  const d = derniereSeance(workouts, ref);
-  return d?.partie === 'haut' ? 'bas' : 'haut';
+/** Repère de Lamine (03/12) : chaque partie au moins deux fois par semaine. */
+export const OBJECTIF_HEBDO = 2;
+
+export interface PlanSemaine {
+  /** partie à faire maintenant */
+  partie: Partie;
+  /** séances qui manquent cette semaine pour tenir l'objectif */
+  manque: Record<Partie, number>;
+  /** jours restants dans la semaine, aujourd'hui compris */
+  jours: number;
+  /** deux jours d'affilée déjà faits, et sauter aujourd'hui laisse le temps de tenir l'objectif */
+  repos: boolean;
+  /** une phrase : pourquoi cette partie, ce qui reste à faire */
+  raison: string;
 }
 
-export interface SeanceDuJour {
-  /** partie à faire (si `faite` : celle de la prochaine fois) */
-  partie: Partie;
+const jourDe = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+/** jours de calendrier entre deux instants (arrondi : passe le changement d'heure) */
+const ecartJours = (a: number, b: number) => Math.round((jourDe(b) - jourDe(a)) / 86_400_000);
+const NOM: Record<Partie, string> = { haut: 'le haut', bas: 'le bas' };
+
+/**
+ * Le planning de la semaine, recalculé à chaque séance. Par défaut l'inverse de la
+ * dernière séance (règle du 14/11). Exception : l'autre partie manque davantage cette
+ * semaine et elle n'a pas été travaillée hier ni aujourd'hui (48 h de récupération).
+ */
+export function planSemaine(workouts: Workout[], ref: number = Date.now()): PlanSemaine {
+  const avant = workouts.filter((w) => w.partie !== null && w.debut <= ref);
+  const manque = {
+    haut: Math.max(0, OBJECTIF_HEBDO - compteSemaine(avant, 'haut', ref)),
+    bas: Math.max(0, OBJECTIF_HEBDO - compteSemaine(avant, 'bas', ref)),
+  };
+  const jours = 7 - ((new Date(ref).getDay() + 6) % 7);
+  const d = derniereSeance(avant, ref);
+  const inverse: Partie = d?.partie === 'haut' ? 'bas' : 'haut';
+  const memePartie: Partie = inverse === 'haut' ? 'bas' : 'haut';
+  const fraiche = (p: Partie) => !avant.some((w) => w.partie === p && ecartJours(w.debut, ref) <= 1);
+  const partie = d && fraiche(memePartie) && manque[memePartie] > manque[inverse] ? memePartie : inverse;
+
+  const total = manque.haut + manque.bas;
+  const jourFait = (n: number) => avant.some((w) => ecartJours(w.debut, ref) === n);
+  const repos = jourFait(1) && jourFait(2) && !jourFait(0) && total <= jours - 1;
+
+  const pourquoi =
+    partie !== inverse
+      ? `${NOM[partie][0].toUpperCase()}${NOM[partie].slice(1)} manque le plus cette semaine`
+      : d
+        ? `${d.partie === 'haut' ? 'Haut' : 'Bas'} la dernière fois, ${NOM[partie]} maintenant`
+        : 'Première séance : on commence par le haut';
+  const reste =
+    total === 0
+      ? 'objectif de la semaine atteint, celle-ci est en plus'
+      : `reste ${[manque.haut && `${manque.haut} haut`, manque.bas && `${manque.bas} bas`].filter(Boolean).join(' et ')} en ${jours} jour${jours > 1 ? 's' : ''}${total > jours ? ' : fais au moins celle-ci' : ''}`;
+  return { partie, manque, jours, repos, raison: `${pourquoi} · ${reste}.` };
+}
+
+/** Quelle partie faire maintenant (voir `planSemaine`). */
+export function suggestionPartie(workouts: Workout[], ref: number = Date.now()): Partie {
+  return planSemaine(workouts, ref).partie;
+}
+
+export interface SeanceDuJour extends PlanSemaine {
   /** routine à lancer, ou null s'il n'existe aucune routine non vide pour cette partie */
   routine: Routine | null;
   /** séance déjà faite aujourd'hui, s'il y en a une */
@@ -148,12 +197,13 @@ const memeJour = (a: number, b: number) => new Date(a).toDateString() === new Da
 export function seanceDuJour(workouts: Workout[], routines: Routine[], ref: number = Date.now()): SeanceDuJour {
   const d = derniereSeance(workouts, ref);
   const faite = d && memeJour(d.debut, ref) ? d : null;
-  const partie = suggestionPartie(workouts, ref);
+  const plan = planSemaine(workouts, ref);
+  const { partie } = plan;
   const derniereFois = (r: Routine) =>
     workouts.reduce((m, w) => (w.routineId === r.id && w.debut <= ref ? Math.max(m, w.debut) : m), -Infinity);
   const routine =
     routines
       .filter((r) => r.partie === partie && r.exercises.length > 0)
       .sort((a, b) => derniereFois(a) - derniereFois(b) || a.ordre - b.ordre)[0] ?? null;
-  return { partie, routine, faite };
+  return { ...plan, routine, faite };
 }

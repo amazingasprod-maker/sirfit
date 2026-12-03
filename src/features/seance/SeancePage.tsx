@@ -5,7 +5,7 @@ import { draftDepuisRoutine, draftVide, dupliquerRoutine } from '../../domain/bl
 import { fmtChrono, pluriel } from '../../domain/format';
 import { adapterAuLieu, type Lieu } from '../../domain/lieu';
 import { preparerCibles, indexSeances } from '../../domain/progres';
-import { compteSemaine, seanceDuJour, seriesSeance } from '../../domain/stats';
+import { OBJECTIF_HEBDO, compteSemaine, seanceDuJour, seriesSeance } from '../../domain/stats';
 import type { Draft, Routine } from '../../domain/types';
 import { useCatalogue, useRoutines, useSettings, useWorkouts } from '../../state/data';
 import { draftStore, useDraft } from '../../state/draft';
@@ -14,8 +14,6 @@ import { ActionSheet, ConfirmSheet, Sheet } from '../../ui/Sheet';
 import { panneauOuvert, useNow } from '../../ui/hooks';
 import { toast } from '../../ui/toast';
 import { AdaptiveSheet } from './AdaptiveSheet';
-
-const OBJECTIF_HEBDO = 2;
 
 function Jauge({ label, n }: { label: string; n: number }) {
   return (
@@ -106,8 +104,11 @@ export function SeancePage() {
           </>
         ) : duJour ? (
           <>
-            <p className="du-jour__label">Aujourd'hui</p>
+            <p className="du-jour__label">{jour.repos ? "Aujourd'hui : repos conseillé" : "Aujourd'hui"}</p>
             <h2 className="du-jour__titre">{duJour.routine.titre}</h2>
+            <p className="du-jour__suite">
+              {jour.repos ? `Deux jours d'affilée : souffle, ou fais-la quand même. ${jour.raison}` : jour.raison}
+            </p>
             <p className="routine__exos">{resume(duJour.routine)}</p>
             {duJour.changes.length > 0 && (
               <p className="du-jour__suite">
@@ -116,12 +117,13 @@ export function SeancePage() {
               </p>
             )}
             <button type="button" className="btn btn--primary btn--bloc" onClick={() => demarrer(draftDepuisRoutine(duJour.routine, Date.now()))}>
-              Démarrer
+              {jour.repos ? 'Démarrer quand même' : 'Démarrer'}
             </button>
           </>
         ) : (
           <>
             <p className="du-jour__label">Aujourd'hui : {PARTIE[jour.partie]}</p>
+            <p className="du-jour__suite">{jour.raison}</p>
             <p className="du-jour__suite">Aucune routine « {PARTIE[jour.partie]} » avec des exercices. Indique la partie dans une de tes routines.</p>
           </>
         )}

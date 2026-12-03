@@ -41,10 +41,10 @@ const seance: Workout = {
 };
 
 describe('première ouverture', () => {
-  it('installe la bibliothèque, les quatre routines et les réglages', async () => {
+  it('installe la bibliothèque, les cinq routines et les réglages', async () => {
     const base = nouvelleBase();
     expect(await base.exercises.count()).toBe(exercicesDeBase().length);
-    expect((await base.routines.orderBy('ordre').toArray()).map((r) => r.titre)).toEqual(['Haut du corps', 'Bas du corps', 'Pectoraux 30 min', 'Jambes 20 min']);
+    expect((await base.routines.orderBy('ordre').toArray()).map((r) => r.titre)).toEqual(['Haut du corps', 'Bas du corps', 'Pectoraux 30 min', 'Jambes 20 min', 'Épaules 30 min']);
     expect((await lireSettings(base)).reposDefautS).toBe(90);
   });
 
@@ -94,7 +94,7 @@ describe('sauvegarde', () => {
 
     expect(await cible.workouts.toArray()).toEqual([seance]);
     expect(await cible.exercises.count()).toBe(exercicesDeBase().length + 1);
-    expect(await cible.routines.count()).toBe(4);
+    expect(await cible.routines.count()).toBe(5);
     expect(await lireSettings(cible)).toMatchObject({ nom: 'Test', reposDefautS: 120 });
     expect(await exporter(cible, 42)).toEqual(await exporter(source, 42));
   });
@@ -126,7 +126,7 @@ describe('sauvegarde', () => {
     await base.routines.clear();
     await toutEffacer(base);
     expect(await base.workouts.count()).toBe(0);
-    expect(await base.routines.count()).toBe(4);
+    expect(await base.routines.count()).toBe(5);
     expect(await base.exercises.count()).toBe(exercicesDeBase().length);
     // rien à reproposer après un effacement : la routine pectoraux y est déjà
     expect(await completerRoutines(base)).toBe(0);
@@ -134,13 +134,13 @@ describe('sauvegarde', () => {
 });
 
 describe('routines ajoutées après coup', () => {
-  it("une installation d'avant reçoit les routines pectoraux et jambes une fois, en fin de liste", async () => {
+  it("une installation d'avant reçoit les routines pectoraux, jambes et épaules une fois, en fin de liste", async () => {
     const base = nouvelleBase();
-    await base.routines.bulkDelete(['routine-pecs', 'routine-jambes']);
+    await base.routines.bulkDelete(['routine-pecs', 'routine-jambes', 'routine-epaules']);
     await majSettings({ routinesProposees: [] }, base);
-    expect(await completerRoutines(base)).toBe(2);
+    expect(await completerRoutines(base)).toBe(3);
     const routines = await base.routines.orderBy('ordre').toArray();
-    expect(routines.map((r) => r.id)).toEqual(['routine-haut', 'routine-bas', 'routine-pecs', 'routine-jambes']);
+    expect(routines.map((r) => r.id)).toEqual(['routine-haut', 'routine-bas', 'routine-pecs', 'routine-jambes', 'routine-epaules']);
     expect(await completerRoutines(base)).toBe(0);
   });
 
@@ -154,7 +154,7 @@ describe('routines ajoutées après coup', () => {
 
   it("garde l'ordre choisi : ajoutée après la dernière routine existante", async () => {
     const base = nouvelleBase();
-    await base.routines.bulkDelete(['routine-pecs', 'routine-jambes']);
+    await base.routines.bulkDelete(['routine-pecs', 'routine-jambes', 'routine-epaules']);
     await base.routines.update('routine-bas', { ordre: 7 });
     await majSettings({ routinesProposees: [] }, base);
     await completerRoutines(base);

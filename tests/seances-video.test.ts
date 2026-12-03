@@ -7,6 +7,7 @@ import { kindDepuis } from '../src/domain/stats';
 const exos = exercicesDeBase();
 const kindDe = kindDepuis(exos);
 const pecs = routinesDeBase(0).find((r) => r.id === 'routine-pecs')!;
+const epaules = routinesDeBase(0).find((r) => r.id === 'routine-epaules')!;
 const jambes = routinesDeBase(0).find((r) => r.id === 'routine-jambes')!;
 
 describe('routine Pectoraux 30 min (vidéo du 19/11)', () => {
@@ -103,5 +104,19 @@ describe('routine Jambes 20 min (vidéo du 19/11)', () => {
     const { routine } = adapterAuLieu(jambes, 'maison', exos, kindDe);
     const ids = routine.exercises.map((b) => b.exerciseId);
     expect(ids).toEqual(['sqbul', 'sq', 'sqf', 'fen', 'fens']);
+  });
+});
+
+describe('routine Épaules 30 min (vidéo du 03/12)', () => {
+  it('activation, un exercice lourd, un tri-set puis un super set, notes courtes et connues', () => {
+    expect(epaules.partie).toBe('haut');
+    expect(epaules.exercises.map((b) => b.supersetId)).toEqual([null, null, 'epaules-c', 'epaules-c', 'epaules-c', 'epaules-d', 'epaules-d']);
+    expect(new Set(epaules.exercises.map((b) => b.uid)).size).toBe(epaules.exercises.length);
+    const connus = new Set(exos.map((e) => e.id));
+    for (const b of epaules.exercises) {
+      expect(connus.has(b.exerciseId), b.exerciseId).toBe(true);
+      expect(b.note, b.exerciseId).not.toMatch(/[–—]/);
+      expect(b.note.length, b.exerciseId).toBeLessThanOrEqual(40);
+    }
   });
 });

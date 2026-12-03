@@ -7,6 +7,7 @@ import { historiqueExercice, indexSeances, meilleureSerie, seriesComptees, unRME
 import { GROUPES, MATERIELS, type Exercise, type ExerciseKind, type Groupe, type Materiel } from '../../domain/types';
 import { useCatalogue, useRoutines, useWorkouts } from '../../state/data';
 import { draftStore } from '../../state/draft';
+import { Icon } from '../../ui/Icon';
 import { ConfirmSheet, Sheet } from '../../ui/Sheet';
 import { toast } from '../../ui/toast';
 import { ExerciseVisual } from './ExerciseVisual';
@@ -185,6 +186,17 @@ export function ExerciseSheet({ exerciseId, onClose }: { exerciseId: string | nu
                 {e.kind === 'duree' && <> · {typeEnClair(e.kind)}</>}
               </p>
             </div>
+
+            {/* shortcut: recherche YouTube (en ligne seulement), pas de vidéo choisie à la main par exercice */}
+            <a
+              className="btn btn--soft btn--bloc"
+              href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${e.nom} exécution musculation`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="lecture" size={18} />
+              Voir l'exécution en vidéo
+            </a>
 
             {progres && (
               <section className="fiche__bloc">

@@ -246,8 +246,40 @@ function routineJambes(now: number, ordre: number): Routine {
   };
 }
 
+/**
+ * Séance épaules d'AchZod avec Essan (vidéo « Comment avoir de grosses épaules
+ * en 30 minutes », envoyée par Lamine le 03/12/2026). Trois phases : activation
+ * de la coiffe, un exercice lourd (tension), puis enchaînements sans repos
+ * (stress métabolique). Le tirage menton aux haltères n'est pas dans la
+ * bibliothèque : le face pull le remplace dans le tri-set.
+ */
+function routineEpaules(now: number, ordre: number): Routine {
+  return {
+    id: 'routine-epaules',
+    titre: 'Épaules 30 min',
+    note: '',
+    partie: 'haut',
+    ordre,
+    exercises: [
+      ...superset('epaules-a', [['face', 2, 15, 60, 'Activation coiffe, léger, serre fort']]),
+      ...superset('epaules-b', [['dm', 3, 10, 120, '8 à 10, descente lente. Douleur : stop']]),
+      ...superset('epaules-c', [
+        ['el', 3, 10, 0, 'Serre fort, triceps contracté'],
+        ['elf', 3, 10, 0, 'Léger, sans balancer'],
+        ['face', 3, 10, 120, 'Fin du tour : 2 min'],
+      ]),
+      ...superset('epaules-d', [
+        ['row', 3, 10, 0, 'Buste sur banc incliné, 1 s en haut'],
+        ['ois', 3, 10, 120, 'Banc incliné, puis grappille des reps'],
+      ]),
+    ],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 /** Routines ajoutées après la première version : proposées une fois aux installations existantes. */
-export const ROUTINES_NOUVELLES = ['routine-pecs', 'routine-jambes'];
+export const ROUTINES_NOUVELLES = ['routine-pecs', 'routine-jambes', 'routine-epaules'];
 
 /** Les deux programmes de Sir_Fit, devenus les routines de départ, puis les séances pectoraux et jambes. */
 export function routinesDeBase(now: number): Routine[] {
@@ -288,5 +320,6 @@ export function routinesDeBase(now: number): Routine[] {
     },
     routinePecs(now, 2),
     routineJambes(now, 3),
+    routineEpaules(now, 4),
   ];
 }
