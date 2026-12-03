@@ -4,7 +4,7 @@ import type { RestState } from '../../domain/types';
 import { useSettings } from '../../state/data';
 import { draftStore, useDraft } from '../../state/draft';
 import { useNow } from '../../ui/hooks';
-import { bip, vibrer } from '../../ui/signal';
+import { bip, tic, vibrer } from '../../ui/signal';
 import { toast } from '../../ui/toast';
 
 /** Décale la fin du repos. En dessous de zéro, le repos s'arrête sans sonner. */
@@ -53,12 +53,17 @@ export function RestWatcher() {
       draftStore.set({ ...d, repos: null });
     };
     minuterie = window.setTimeout(finir, Math.max(0, finAt - Date.now()));
+    // tic-tac d'horloge sur les 5 dernières secondes (ceux déjà passés ne sonnent pas)
+    const tics = son
+      ? [5, 4, 3, 2, 1].map((k) => finAt - k * 1000 - Date.now()).filter((ms) => ms >= 0).map((ms, i) => window.setTimeout(() => tic(i), ms))
+      : [];
     const surRetour = () => {
       if (document.visibilityState === 'visible') finir();
     };
     document.addEventListener('visibilitychange', surRetour);
     return () => {
       window.clearTimeout(minuterie);
+      tics.forEach((t) => window.clearTimeout(t));
       document.removeEventListener('visibilitychange', surRetour);
     };
   }, [finAt, son, vibration]);
